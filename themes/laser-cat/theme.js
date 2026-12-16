@@ -35,16 +35,22 @@
     vel[axis]=(vel[axis]+accel*dt)*damping;
     p[axis]+=vel[axis]*dt*.5;
    }
+   // Не позволяем инерции уводить лазерную точку за видимую область.
+   const edge=8;
+   if(p.x<edge){p.x=edge;vel.x=Math.max(0,vel.x);}
+   else if(p.x>W-edge){p.x=W-edge;vel.x=Math.min(0,vel.x);}
+   if(p.y<edge){p.y=edge;vel.y=Math.max(0,vel.y);}
+   else if(p.y>H-edge){p.y=H-edge;vel.y=Math.min(0,vel.y);}
    const dist=Math.hypot(target.x-p.x,target.y-p.y,(target.z-p.z)*Math.min(W,H));
    if(dist<Math.min(W,H)*.12)targetPoint();
    catWait-=dt;
    if(!cat&&catWait<=0){
     catSide=Math.floor(rand(0,4));
-    // Only the head/upper half enters the frame; the rear half remains outside the corner.
+    // The mouse moves almost completely into the frame (about 99% visible).
     const corners=[{x:0,y:0},{x:W,y:0},{x:0,y:H},{x:W,y:H}];
     const c=corners[catSide],ux=(W*.5-c.x),uy=(H*.5-c.y),ul=Math.hypot(ux,uy)||1;
     const nx=ux/ul,ny=uy/ul,mouseH=190*.9*mouseImg.height/mouseImg.width;
-    const peekOffset=mouseH*.24,outOffset=mouseH*.92;
+    const peekOffset=mouseH*.67,outOffset=mouseH*.92;
     cat={x:c.x-nx*outOffset,y:c.y-ny*outOffset,homeX:c.x-nx*peekOffset,homeY:c.y-ny*peekOffset,
          outsideX:c.x-nx*outOffset,outsideY:c.y-ny*outOffset,phase:'enter'};
     catT=rand(2.2,3.8);catWait=rand(18,38);T._catBeep=.04;
@@ -63,9 +69,10 @@
   draw(ctx){
    ctx.fillStyle='#020204';ctx.fillRect(0,0,W,H);
    // Z задаёт перспективный масштаб и интенсивность свечения.
-   const perspective=1/(1+p.z*.24),x=W*.5+(p.x-W*.5)*perspective,y=H*.5+(p.y-H*.5)*perspective;
-   const radius=clamp(84*perspective,38,140),core=clamp(14*perspective,8,22);
-   const g=ctx.createRadialGradient(x,y,1,x,y,radius);g.addColorStop(0,'rgba(255,20,20,1)');g.addColorStop(.12,'rgba(255,0,0,.75)');g.addColorStop(1,'rgba(255,0,0,0)');
+   const perspective=1/(1+p.z*.24),x=clamp(W*.5+(p.x-W*.5)*perspective,4,W-4),y=clamp(H*.5+(p.y-H*.5)*perspective,4,H-4);
+   // Узкая яркая точка с едва заметным ореолом — как у лазерной указки.
+   const radius=clamp(9*perspective,6,12),core=clamp(3.5*perspective,2.5,4);
+   const g=ctx.createRadialGradient(x,y,0,x,y,radius);g.addColorStop(0,'rgba(255,35,35,.22)');g.addColorStop(.35,'rgba(255,0,0,.10)');g.addColorStop(1,'rgba(255,0,0,0)');
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff1717';ctx.beginPath();ctx.arc(x,y,core,0,Math.PI*2);ctx.fill();
    if(cat)drawMouse(ctx,cat.x,cat.y,.9,1);
   },

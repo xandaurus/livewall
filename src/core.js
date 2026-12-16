@@ -56,7 +56,7 @@
     const opts = LW.engine && LW.engine.opts || {};
     const values = opts.sharpnessByTheme || {};
     const value = values[themeId || (LW.engine.theme && LW.engine.theme.id)];
-    return U.clamp(value == null ? 0.35 : Number(value) || 0, 0, 1.5);
+    return U.clamp(value == null ? 0 : Number(value) || 0, 0, 1.5);
   };
   LW.prepareSharpTexture = function (image) {
     const amount = LW.getSharpness();
@@ -111,14 +111,20 @@
 
   let last = 0;
   function loop(now) {
+    // Ограничиваем именно обновление и отрисовку сцены, а не только визуальную частоту.
+    // RAF может вызываться чаще, но тяжёлый код тем запускается не чаще заданного FPS.
+    const fpsLimit = Math.max(25, Math.round(Number(E.opts && E.opts.fpsLimit) || 60));
+    const frameInterval = 1000 / fpsLimit;
+    if (last && now - last < frameInterval - 0.5) {
+      requestAnimationFrame(loop);
+      return;
+    }
+    const frameStart = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
     E.t += dt;
-    // адаптивное качество: если кадры долго тяжёлые — снижаем разрешение холста (2 → 1.5 → 1)
-    E.ema = (E.ema || 0.016) * 0.97 + dt * 0.03;
-    if (E.ema > 0.034 && (E.dprCap || 2) > 1 && E.t - (E.lastDrop || 0) > 4) {
-      E.dprCap = (E.dprCap || 2) > 1.5 ? 1.5 : 1; E.lastDrop = E.t; E.ema = 0.016; resize();
-    }
+    // Адаптивное качество оценивает реальную стоимость рендера, а не интервал FPS:
+    // низкий установленный лимит сам по себе не должен ухудшать качество.
     updateEnv(dt);
     if (LW.audio) LW.audio.update(dt, LW.env);
     const ctx = E.ctx;
@@ -129,6 +135,11 @@
     if (E.theme) {
       E.theme.update && E.theme.update(dt, LW.env);
       E.theme.draw(ctx, LW.env, E.t);
+    }
+    const renderCost = (performance.now() - frameStart) / 1000;
+    E.ema = (E.ema || renderCost) * 0.97 + renderCost * 0.03;
+    if (E.ema > 0.034 && (E.dprCap || 2) > 1 && E.t - (E.lastDrop || 0) > 4) {
+      E.dprCap = (E.dprCap || 2) > 1.5 ? 1.5 : 1; E.lastDrop = E.t; E.ema = 0.016; resize();
     }
     requestAnimationFrame(loop);
   }

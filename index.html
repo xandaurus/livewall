@@ -27,6 +27,9 @@
   select{background:#1c2733;color:#eef2f6;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:5px 8px}
   button{margin-top:20px;width:100%;padding:12px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:#2aa6d6;color:#04141c;cursor:pointer}
   button:hover{background:#4fc3e8}
+  .fps-controls{display:flex;align-items:center;gap:12px;margin:8px 0 14px}
+  .fps-controls button{width:38px;height:34px;margin:0;padding:0;font-size:20px;line-height:1}
+  #fpsLimitValue{min-width:72px;text-align:center;font-variant-numeric:tabular-nums;font-weight:650}
   #wstatus{margin:4px 0 0 28px;font-size:12px;opacity:.6}
   #gear{position:fixed;top:14px;right:14px;z-index:4;opacity:0;transition:opacity .3s;width:40px;height:40px;margin:0;padding:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:20px}
   .hint{margin-top:12px;font-size:11px;opacity:.45;text-align:center}
@@ -51,6 +54,8 @@
     <p class="sub">Живые обои со звуком</p>
     <div class="theme-picker"><label for="themeCategory">Категория темы:</label><select id="themeCategory"></select><label for="themeName">Название темы:</label><select id="themeName"></select></div>
     <div class="theme-picker-divider"></div>
+    <div class="row" style="margin-top:8px"><label>Ограничитель FPS</label><span style="margin-left:auto;font-size:12px;opacity:.65">шаг 5 · минимум 25</span></div>
+    <div class="fps-controls"><button type="button" id="fpsMinus" aria-label="Уменьшить FPS">−</button><span id="fpsLimitValue">60 FPS</span><button type="button" id="fpsPlus" aria-label="Увеличить FPS">+</button></div>
     <div class="row" id="vpRow" style="display:none;margin:0 0 10px"><button type="button" id="pickVideos" style="margin:0;padding:6px 12px;font-size:13px;width:auto">Загрузить видео-ролики…</button><span id="vpStatus" style="font-size:12px;opacity:.6"></span><input type="file" id="videoFiles" multiple accept="video/*" hidden></div>
     <div class="row" data-setting="syncTime"><input type="checkbox" id="syncTime"><label for="syncTime">Время синхронизировано</label></div>
     <div class="manual" data-setting="syncTime"><span>Время</span><input type="range" id="hours" min="0" max="24" step="0.25"><span id="hoursLabel"></span></div>

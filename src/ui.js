@@ -1,8 +1,9 @@
 /* Стартовое меню: выбор темы, галочки синхронизации, ручные настройки. */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const st = { theme: 'photo-waterfall', sharpnessByTheme: {}, syncTime: true, syncWeather: true, manualHours: 12, manualWeather: 'clear', volume: 0.7, muted: false, parallax: true, music: '', musicVol: 0.5 };
+  const st = { theme: 'photo-waterfall', sharpnessByTheme: {}, syncTime: true, syncWeather: true, manualHours: 12, manualWeather: 'clear', volume: 0.7, muted: false, parallax: true, music: '', musicVol: 0.5, fpsLimit: 60 };
   try { Object.assign(st, JSON.parse(localStorage.getItem('lw.settings') || '{}')); } catch (e) {}
+  st.fpsLimit = Math.max(25, Math.round((Number(st.fpsLimit) || 60) / 5) * 5);
   const shown = Object.values(LW.themes).filter((t) => !t.hidden);   // скрытые темы (hidden: true) в меню не показываются
   if (!LW.themes[st.theme] || LW.themes[st.theme].hidden) st.theme = shown[0].id;
 
@@ -53,11 +54,12 @@
   applyCategorySettings(activeCategory);
   fillThemeSelect(st.theme);
   themeSelect.value = st.theme;
-  // Смена категории только обновляет второй список; тема применяется
-  // лишь после явного выбора названия во втором селекторе.
+  // При смене категории сразу активируем первую тему нового списка.
+  // Это гарантирует, что кнопка «Запустить» использует видимый выбор.
   categorySelect.onchange = () => {
-    fillThemeSelect();
+    const selectedTheme = fillThemeSelect();
     applyCategorySettings(activeCategory);
+    if (selectedTheme) applyTheme(selectedTheme);
   };
   themeSelect.onchange = () => applyTheme(themeSelect.value);
 
@@ -72,8 +74,18 @@
   msel.onchange = () => { st.music = msel.value; $('musicVolRow').style.display = st.music ? 'flex' : 'none'; refresh(); if (LW.audio.ctx && LW.engine.running) LW.music.play(st.music); };
   $('musicVol').oninput = (e) => { st.musicVol = +e.target.value; refresh(); };
 
+  // Ограничитель FPS общий для всех тем; изменение применяется сразу, без перезапуска.
+  function updateFpsLimit(delta) {
+    st.fpsLimit = Math.max(25, Math.round((Number(st.fpsLimit) || 60) + delta));
+    st.fpsLimit = Math.round(st.fpsLimit / 5) * 5;
+    $('fpsLimitValue').textContent = st.fpsLimit + ' FPS';
+    saveSettings();
+  }
+  $('fpsMinus').onclick = () => updateFpsLimit(-5);
+  $('fpsPlus').onclick = () => updateFpsLimit(5);
+
   function showVp() { $('vpRow').style.display = st.theme === 'video-pack' ? 'flex' : 'none'; }
-  function themeSharpness() { return st.sharpnessByTheme[st.theme] == null ? 0.35 : st.sharpnessByTheme[st.theme]; }
+  function themeSharpness() { return st.sharpnessByTheme[st.theme] == null ? 0 : st.sharpnessByTheme[st.theme]; }
   $('sharpness').oninput = (e) => {
     st.sharpnessByTheme[st.theme] = +e.target.value;
     $('sharpnessLabel').textContent = (+e.target.value).toFixed(2);
@@ -91,6 +103,7 @@
 
   function saveSettings() { try { localStorage.setItem('lw.settings', JSON.stringify(st)); } catch (e) {} }
   function refresh() {
+    $('fpsLimitValue').textContent = st.fpsLimit + ' FPS';
     $('syncTime').checked = st.syncTime;
     $('syncWeather').checked = st.syncWeather;
     $('hours').value = st.manualHours;
@@ -119,6 +132,8 @@
   const loader = $('loader'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const setLoad = (f, text) => { if (text) $('loaderText').textContent = text; $('loaderBar').style.width = Math.round(f * 100) + '%'; };
   $('start').onclick = async () => {
+    // Последняя страховка: запускаем тему, которая реально выбрана в списке.
+    if (themeSelect.value && themeSelect.value !== st.theme) applyTheme(themeSelect.value);
     refresh();
     LW.audio.ensure(); // нужен жест пользователя — это клик по «Запустить»
     const btn = $('start'), label = btn.textContent, th = LW.themes[st.theme];
